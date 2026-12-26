@@ -86,6 +86,13 @@ def main() -> int:
     if not fm_errors:
         ok("frontmatter 结构合法")
 
+    allowed_keys = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+    unknown = sorted(set(fm) - allowed_keys)
+    if unknown:
+        fail(f"frontmatter 含未知字段：{', '.join(unknown)}")
+    else:
+        ok("frontmatter 无未知字段")
+
     # ---- name ----
     name = fm.get("name", "")
     if not name:
@@ -199,6 +206,28 @@ def main() -> int:
             fail(f"缺少必需文件：{rel}")
         else:
             ok(f"必需文件存在：{rel}")
+
+    # ---- Markdown 相对链接 ----
+    md_files = [root / "README.md", root / "SKILL.md"]
+    for d in ("references", "evals"):
+        if (root / d).is_dir():
+            md_files.extend(sorted((root / d).glob("*.md")))
+    link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+    checked_links = 0
+    for md in md_files:
+        if not md.is_file():
+            continue
+        for target in link_re.findall(md.read_text(encoding="utf-8")):
+            target = target.strip().split()[0]
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            path_part = target.split("#", 1)[0]
+            if not path_part:
+                continue
+            checked_links += 1
+            if not (md.parent / path_part).exists():
+                fail(f"{md.relative_to(root)} 的链接指向不存在的路径：{target}")
+    ok(f"Markdown 相对链接检查 {checked_links} 条")
 
     # ---- references 行数预算 ----
     for rel in ("references/planning.md", "references/report.md", "references/safety.md"):

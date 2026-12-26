@@ -80,3 +80,15 @@
   - 修复方案补步骤粒度（单步单目的、≤7 步）与授权口径；执行记录补「改动清单」；复验只列变化项。
   - 最佳实践要求引用本次证据，不写通用鸡汤；写作规则补语言跟随用户。
 - **验证**：`python3 scripts/validate.py` → 通过；`report.md` 151 行。
+
+## 7. 精简与渐进披露（v0.2.0）
+
+- **发现**：
+  - 前几轮只加不减：SKILL.md 涨到 122 行、估算约 1800 tokens，且输出要求、方案优先级、边界处理与 `references/` 重复。
+  - 校验脚本没查 Markdown 相对链接，也没拦 frontmatter 未知字段（严格宿主可能拒绝）。
+- **改动**：
+  - 压缩 SKILL.md：合并重复的诊断要点、输出要求与方案优先级，边界表措辞收紧；正文降到 102 行、估算 1700 tokens。
+  - 详情继续下沉到 `references/`（planning 147 行 / report 134 行 / safety 102 行，均在 400 行预算内，保持一层深）。
+  - `validate.py` 新增：frontmatter 未知字段检查、README/参考文件的相对链接存在性检查。
+  - 版本号 0.1.0 → 0.2.0。
+- **验证**：`python3 scripts/validate.py` → 22 passed, 0 failed。
