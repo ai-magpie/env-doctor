@@ -52,6 +52,12 @@ cp -r env-doctor ~/.claude/skills/env-doctor
 7. 系统依赖
 8. 一致性（IDE / CI / 容器）
 
+## 设计取舍
+
+- **不预置主题清单**：覆盖靠模型现场规划，不靠维护一张语言表。代价是一致性依赖模型能力，用八维度、计划自检、评测集来兜底。
+- **诊断与修复分离**：默认只读；写操作分级授权；修复必须可回滚。
+- **计划可沉淀但不预置**：`.envdoctor/<topic>.md` 是运行后的缓存，用户可改，不随仓库分发。
+
 ## 仓库结构
 
 ```text
@@ -65,7 +71,10 @@ cp -r env-doctor ~/.claude/skills/env-doctor
 │   └── validate.py           # 规范与主题无关性自检
 ├── evals/
 │   └── cases.md              # 评测用例与评分表
+├── .github/workflows/
+│   └── validate.yml          # CI：push / PR 时跑校验
 ├── ITERATIONS.md             # 10 轮自主迭代记录
+├── .gitignore
 └── LICENSE
 ```
 
@@ -75,7 +84,7 @@ cp -r env-doctor ~/.claude/skills/env-doctor
 python3 scripts/validate.py
 ```
 
-检查 frontmatter 规范、name/description 约束、正文预算、引用完整性、以及 SKILL.md 正文是否写死了具体工具链。
+检查 frontmatter 规范、name/description 约束、正文预算、引用完整性、Markdown 链接、以及 SKILL.md 正文是否写死了具体工具链。CI 在每次 push / PR 时运行同一脚本（`.github/workflows/validate.yml`）。
 
 ## 评测
 

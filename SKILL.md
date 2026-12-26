@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a shell tool for read-only probing (macOS, Linux, WSL, or Windows PowerShell). Write steps require user approval. Network is optional and only used to verify time-sensitive facts.
 metadata:
   author: ai-magpie
-  version: "0.2.0"
+  version: "1.0.0"
 ---
 
 # 环境医生（env-doctor）
@@ -44,7 +44,7 @@ metadata:
 | 维度 | 检查项 | 命令 | 健康标准 |
 | --- | --- | --- | --- |
 
-规划规则见 `references/planning.md`。健康标准按优先级判定：**用户指定版本 > 项目声明 > 当前受支持版本**。把计划展示给用户再往下走；计划要修订时说明改了什么、为什么。
+规划规则见 `references/planning.md`。健康标准按优先级判定：**用户指定版本 > 项目声明 > 当前受支持版本**。计划先展示给用户；诊断模式下展示后即可开始只读探测（用户可随时叫停或调整），修复模式下等用户对方案确认。计划要修订时说明改了什么、为什么。
 
 ### 2. 只读探测
 

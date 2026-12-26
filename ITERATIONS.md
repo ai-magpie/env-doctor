@@ -116,3 +116,14 @@
   - `report.md` 补「表格内 `|` 写成 `\|`」与个人信息打码规则；`safety.md` 把用户名、邮箱、主机名、内网地址纳入脱敏范围。
   - 校正 `ITERATIONS.md` 第 2/3/4/5/6/7 轮的统计数字。
 - **验证**：`python3 scripts/validate.py` → 通过；dry-run 报告按模板可在一屏内写完。
+
+## 10. 终检与发布（v1.0.0）
+
+- **发现**：
+  - 「把计划展示给用户再往下走」在诊断模式下会被理解成必须等用户批准，平白多一轮交互；实际只需展示后直接做只读探测，修复模式才等确认。
+  - 仓库缺 CI、缺 `.gitignore`，`README` 没写设计取舍，也没提 CI。
+- **改动**：
+  - 明确节奏：诊断模式展示计划后即可只读探测（用户可随时叫停）；修复模式等确认。
+  - 版本号 0.2.0 → 1.0.0；新增 `.github/workflows/validate.yml`（push / PR 跑校验）与 `.gitignore`。
+  - `README` 补「设计取舍」、CI 说明与目录树。
+- **验证**：`python3 scripts/validate.py` → 22 passed, 0 failed；SKILL.md 正文 102 行 / 估算 1735 tokens；打 tag `v1.0.0`。
