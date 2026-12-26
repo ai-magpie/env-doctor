@@ -195,6 +195,7 @@ def main() -> int:
     # ---- 必需文件 ----
     required = [
         "README.md",
+        "references/playbooks.md",
         "references/planning.md",
         "references/report.md",
         "references/safety.md",
@@ -230,7 +231,7 @@ def main() -> int:
     ok(f"Markdown 相对链接检查 {checked_links} 条")
 
     # ---- references 行数预算 ----
-    for rel in ("references/planning.md", "references/report.md", "references/safety.md"):
+    for rel in ("references/playbooks.md", "references/planning.md", "references/report.md", "references/safety.md"):
         p = root / rel
         if p.is_file():
             n = len(p.read_text(encoding="utf-8").splitlines())
