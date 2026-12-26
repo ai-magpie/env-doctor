@@ -85,7 +85,7 @@
 - 要回答：IDE、CI、容器与本机是否同一版本？
 - 怎么查：编辑器配置、CI 配置、容器镜像声明（能读到就读，读不到标「不适用」）。
 - 健康标准示例：`各处声明的版本一致`。
-- 常见异常：本机与 CI 版本不同；编辑器用的 SDK 与终端不同。
+- 常见异常：本机与 CI 版本不同；编辑器用的 SDK 与终端不同；编辑器依赖的组件只有代理入口、实际未安装。
 
 ## 命令写法规范
 
@@ -97,6 +97,7 @@
 
 - 版本参数不确定时，先用 `--help` 看支持的写法（`--version`、`-version`、`-V`、`version`）。
 - 不假设安装路径：先 `command -v` 拿到实际路径，再检查路径与 `PATH` 顺序；需要看多份安装时用 `type -a` 或检查常见目录。
+- 版本管理器的 shim 或统一代理（符号链接到同一个入口）会让 `command -v` 存在但组件实际没装：判 `OK` 必须执行一次版本或功能命令看真实输出，报「Unknown binary」「component not installed」一类错误按未装处理。
 - 注意首次运行的副作用：有些工具第一次执行会生成配置或缓存。优先用只读子命令（查版本、查配置），无法避免时在计划里标注「可能写入用户目录」。
 - 非交互、无分页、合并标准错误：加 `2>&1`，必要时 `LC_ALL=C`；会等待输入或打开分页器的命令必须加非交互参数或管道，否则视为计划缺陷。
 - 不修改任何状态：不用 `install`、`update`、`upgrade`、`init`、`clean` 等子命令。
@@ -104,7 +105,8 @@
 - 需要联网的检查在检查项后标 `[联网]`；用户说「不联网」时跳过并说明。
 - 不假设包管理器存在，一律先探测再使用。
 - 不做全盘扫描（如 `find /`），不读与主题无关的大文件。
-- 宿主或沙箱可能注入 PATH 包装器（shim）：遇到与主题无关的报错时，用 `env -i HOME="$HOME" PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" ...` 复测一次，确认不是环境伪影。
+- 宿主、沙箱或 IDE 可能注入 PATH 前置目录（应用自带运行时或 shim）。遇到与主题无关的报错，或 `command -v` 指向应用包内置目录、与 rc 配置不符时，用干净登录 shell 复测（`env -i HOME="$HOME" TERM=xterm PATH="/usr/local/bin:/usr/bin:/bin" zsh -ic '...'`），区分宿主注入与用户真实环境，并在报告里注明。
+- 版本管理器可能是 shell 函数而不是可执行文件（`command -v` 查不到）：查 rc 文件与数据目录确认，或用交互 shell 的 `type <manager>` 看。
 
 ## 平台基线
 
@@ -116,7 +118,19 @@
 | 容器 | `/.dockerenv` 存在或 cgroup 标记 | 取决于镜像 | 容器内环境不代表宿主机 |
 | Windows | PowerShell 或 `$OS` 为 `Windows_NT` | winget、scoop、choco 等 | 注意用户级与系统级 `PATH` 的区别 |
 
-shell 也要探测（`echo "$SHELL"`）：不同 shell 的启动文件不同，非交互 shell 与登录 shell 读到的 `PATH` 也可能不同。
+### shell 场景
+
+不同场景读不同的启动文件，同一个命令可能得到不同结果。基线里写明场景，验证时用**同场景** shell 测，并用 `env -i` 排除当前会话 `PATH` 的干扰。
+
+| 场景 | 怎么测 | 读哪些启动文件 |
+| --- | --- | --- |
+| 交互式 zsh（日常终端） | `zsh -ic '<cmd>'` | `~/.zshenv` → `~/.zshrc` |
+| 登录 bash（SSH、部分 IDE） | `bash -lc '<cmd>'` | `~/.bash_profile` 或 `~/.profile` |
+| 交互式 bash | `bash -ic '<cmd>'` | `~/.bashrc` |
+| 非交互（脚本、定时任务、IDE 任务） | `bash -c '<cmd>'` | 仅 `$BASH_ENV`，不读 rc |
+| 所有 zsh（含非交互） | `zsh -c '<cmd>'` | `~/.zshenv` |
+
+注意：非交互 bash 不读任何 rc 文件，把命令加进 `~/.bashrc` 解决不了 `bash -c` 找不到命令；应改为脚本内显式 source、设置 `BASH_ENV`，或做符号链接。
 
 ## 时效信息与事实核对
 

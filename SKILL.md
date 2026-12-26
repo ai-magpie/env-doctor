@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a shell tool for read-only probing (macOS, Linux, WSL, or Windows PowerShell). Write steps require user approval. Network is optional and only used to verify time-sensitive facts.
 metadata:
   author: ai-magpie
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # 环境医生（env-doctor）

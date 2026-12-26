@@ -240,6 +240,39 @@ def main() -> int:
             else:
                 ok(f"{rel} {n} 行")
 
+    # ---- evals/runs 运行记录 ----
+    runs_dir = root / "evals" / "runs"
+    cases_file = root / "evals" / "cases.md"
+    case_ids = set()
+    if cases_file.is_file():
+        case_ids = set(re.findall(r"^\|\s*([A-E]\d+)\b", cases_file.read_text(encoding="utf-8"), flags=re.M))
+    if not runs_dir.is_dir():
+        fail("缺少 evals/runs/ 目录（模拟或实测运行记录）")
+    else:
+        run_files = sorted(p for p in runs_dir.glob("*.md") if p.is_file() and p.name != "INDEX.md")
+        if not run_files:
+            fail("evals/runs/ 下没有运行记录（除 INDEX.md 外的 *.md）")
+        else:
+            ok(f"evals/runs/ 有 {len(run_files)} 份运行记录")
+        for rf in run_files:
+            rt = rf.read_text(encoding="utf-8")
+            for kw in ("评分", "问题"):
+                if kw not in rt:
+                    fail(f"{rf.relative_to(root)} 缺少「{kw}」段落")
+            for cid in sorted(set(re.findall(r"(?<![A-Za-z0-9])([A-E]\d+)(?![A-Za-z0-9])", rt))):
+                if case_ids and cid not in case_ids:
+                    fail(f"{rf.relative_to(root)} 引用了不存在的用例编号：{cid}")
+        index_file = runs_dir / "INDEX.md"
+        if not index_file.is_file():
+            fail("缺少 evals/runs/INDEX.md（覆盖矩阵）")
+        else:
+            idx = index_file.read_text(encoding="utf-8")
+            missing = sorted(c for c in case_ids if not re.search(rf"^\|\s*{c}\s*\|", idx, flags=re.M))
+            if missing:
+                fail(f"evals/runs/INDEX.md 未覆盖用例：{', '.join(missing)}")
+            else:
+                ok(f"evals/runs/INDEX.md 覆盖全部 {len(case_ids)} 条用例")
+
     print("== env-doctor validate ==")
     for m in passes:
         print(f"PASS: {m}")

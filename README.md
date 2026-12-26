@@ -84,7 +84,10 @@ cp -r env-doctor ~/.claude/skills/env-doctor
 ├── scripts/
 │   └── validate.py           # 规范与主题无关性自检
 ├── evals/
-│   └── cases.md              # 评测用例与评分表
+│   ├── cases.md              # 评测用例与评分表
+│   └── runs/
+│       ├── INDEX.md          # 运行记录索引与 32 条用例覆盖矩阵
+│       └── 2026-12-26-*.md   # 两轮只读模拟记录（16 个问题与修正）
 ├── .github/workflows/
 │   └── validate.yml          # CI：push / PR 时跑校验
 ├── ITERATIONS.md             # 10 轮自主迭代 + 实测修复记录
@@ -98,11 +101,11 @@ cp -r env-doctor ~/.claude/skills/env-doctor
 python3 scripts/validate.py
 ```
 
-检查 frontmatter 规范、name/description 约束、正文预算、引用完整性、Markdown 链接、以及 SKILL.md 正文是否写死了具体工具链。CI 在每次 push / PR 时运行同一脚本（`.github/workflows/validate.yml`）。
+检查 frontmatter 规范、name/description 约束、正文预算、引用完整性、Markdown 链接、SKILL.md 正文是否写死了具体工具链，以及 `evals/runs/` 运行记录与覆盖矩阵的完整性。CI 在每次 push / PR 时运行同一脚本（`.github/workflows/validate.yml`）。
 
 ## 评测
 
-见 [evals/cases.md](evals/cases.md)。
+见 [evals/cases.md](evals/cases.md)。只读模拟与覆盖矩阵见 [evals/runs/INDEX.md](evals/runs/INDEX.md)：32 条用例中 17 条已模拟通过、10 条走到方案层、5 条需容器或断网环境补跑。
 
 ## License
 
