@@ -11,3 +11,16 @@
   - 新建 `scripts/validate.py`：只依赖标准库，除规范检查外，额外校验「SKILL.md 正文不得出现具体工具链专属词」。
   - 新建 `evals/cases.md` 与 `README.md`。
 - **验证**：`python3 scripts/validate.py` → 19 passed, 0 failed；SKILL.md 正文 105 行，估算 1563 tokens。
+
+## 2. 触发与描述审计（v0.1.0）
+
+- **发现**：
+  - 原 `description` 只有中文触发说法，英文提示词（如 "set up java env"）命中率低；缺少「体检」「新电脑/换机器」「环境变量 / PATH」等常见说法。
+  - 缺少 `compatibility` 字段，宿主无法提前知道需要 shell 工具。
+  - 正文用了 `[八个通用维度](#八个通用维度)` 锚点链接，部分 Markdown 渲染器不支持中文锚点，改为纯文本更稳。
+- **改动**：
+  - 重写 `description`（212 → 约 330 字符）：补齐中英文触发词与典型场景，保留「不用于业务代码调试」的负向边界。
+  - 新增 `compatibility` 字段，说明需要 shell、写操作需确认、联网可选。
+  - 去掉中文锚点链接。
+  - `validate.py` 增加 `compatibility` 长度校验（≤500）。
+- **验证**：`python3 scripts/validate.py` → 20 passed, 0 failed。

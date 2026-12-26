@@ -114,6 +114,13 @@ def main() -> int:
         else:
             ok("description 包含使用时机")
 
+    # ---- compatibility（可选，若存在则 ≤500 字符）----
+    compat = fm.get("compatibility", "")
+    if compat and len(compat) > 500:
+        fail(f"compatibility 超过 500 字符（{len(compat)}）")
+    elif compat:
+        ok(f"compatibility 长度合法（{len(compat)} 字符）")
+
     # ---- metadata ----
     meta_version = ""
     for raw in text.splitlines():

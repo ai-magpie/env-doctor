@@ -1,7 +1,8 @@
 ---
 name: env-doctor
-description: 诊断并修复任意开发环境与工具链（运行时、包管理器、构建工具、CLI、数据库客户端等，如 Java、Rust、Node.js、Python、Go、Docker）。按八个通用维度现场规划检查项，只读探测后给出分级诊断和最佳实践；经确认后逐步安装或修复并复验。当用户说「检查/诊断我的 xx 环境」「帮我装 xx」「xx 环境怎么配」「命令找不到」「版本不对」「doctor xx」时使用。不用于业务代码调试和 CI 流水线排障。
+description: 诊断并修复任意开发环境与工具链（运行时、包管理器、构建工具、CLI、数据库客户端等，如 Java、Rust、Node.js、Python、Go、Docker）。按八个通用维度现场规划检查项，只读探测后给出分级诊断与最佳实践；经确认后逐步安装或修复并复验。当用户说「检查/诊断/体检我的 xx 环境」「帮我装 xx」「xx 环境怎么配」「新电脑或换机器怎么配环境」「命令找不到」「版本不对」「环境变量或 PATH 有问题」「doctor xx」时使用；也适用于 Use when the user asks to check, diagnose, install, fix, or configure a dev environment or toolchain (e.g. 'doctor rust', 'set up java env', 'command not found'). 不用于业务代码调试和 CI 流水线排障。
 license: MIT
+compatibility: Needs a shell tool for read-only probing (macOS, Linux, WSL, or Windows PowerShell). Write steps require user approval. Network is optional and only used to verify time-sensitive facts.
 metadata:
   author: ai-magpie
   version: "0.1.0"
@@ -35,7 +36,7 @@ metadata:
 
 ### 1. 规划检查项
 
-按下面的[八个通用维度](#八个通用维度)现场生成 6–12 条检查项，每条写成：
+按下面的八个通用维度现场生成 6–12 条检查项，每条写成：
 
 | 维度 | 检查项 | 命令 | 健康标准 |
 | --- | --- | --- | --- |
