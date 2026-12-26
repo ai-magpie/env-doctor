@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a shell tool for read-only probing (macOS, Linux, WSL, or Windows PowerShell). Write steps require user approval. Network is optional and only used to verify time-sensitive facts.
 metadata:
   author: ai-magpie
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # 环境医生（env-doctor）
@@ -96,6 +96,7 @@ metadata:
 | 主题冷门或不熟 | 按八维度规划，联网核对官方文档；离线时标「以官方为准」并降低结论强度 |
 | 命令不存在 | 记为 `FAIL` 或「不适用」，不当作探测失败 |
 | 命令交互或挂起 | 终止，记「待确认」，改非交互写法 |
+| 输出含与主题无关的 wrapper 报错 | 用干净 PATH 复测（`env -i PATH=...`），区分探测环境伪影与真实问题，并在报告里注明 |
 | 无网络 | 跳过联网检查，明确说明哪些没查 |
 | 非 POSIX 环境 | 先探测 shell 与平台再换语法；无法执行时给手动检查命令 |
 | 权限不足 | 记录现象，方案里标出需提权的步骤，不尝试绕过 |

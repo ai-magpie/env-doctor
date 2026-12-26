@@ -127,3 +127,9 @@
   - 版本号 0.2.0 → 1.0.0；新增 `.github/workflows/validate.yml`（push / PR 跑校验）与 `.gitignore`。
   - `README` 补「设计取舍」、CI 说明与目录树。
 - **验证**：`python3 scripts/validate.py` → 22 passed, 0 failed；SKILL.md 正文 102 行 / 估算 1735 tokens；打 tag `v1.0.0`。
+
+## 附：java 实测后的修复（v1.0.1）
+
+- **发现**：按 skill 对 `java` 做只读体检时，当前会话的沙箱 PATH 前置了包装器，jenv 脚本里的 `readlink` 解析到含空格路径，每次调用 `java` 都先打一行 `/Applications/WorkBuddy: No such file or directory`。用干净 PATH 复测后 `jenv version` 正常返回 21——是探测环境伪影，不是本机环境问题。原规范没有要求区分这两者，模型可能把它误报成 jenv 损坏。
+- **改动**：`SKILL.md` 失败与边界新增「输出含与主题无关的 wrapper 报错 → 干净 PATH 复测并注明」；`planning.md` 命令规范补对应做法；版本 1.0.0 → 1.0.1。
+- **验证**：`python3 scripts/validate.py` → 22 passed, 0 failed；`java` 体检报告按模板输出，4 项 WARN、无 FAIL。
