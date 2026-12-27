@@ -164,3 +164,27 @@
   - 新增 `evals/runs/`：两轮模拟记录 + `INDEX.md` 覆盖矩阵（通过 17 / 方案层 10 / 未覆盖 5）。
   - `scripts/validate.py`：校验运行记录的评分 / 问题段落、用例编号存在、`INDEX.md` 覆盖全部用例；`README` 同步目录树与评测说明。
 - **验证**：`python3 scripts/validate.py` → 27 passed, 0 failed；SKILL.md 正文 102 行 / 估算 1903 tokens；本机环境未被修改（写操作场景均停在方案层）。
+
+## 附 4：学习 react-doctor 后的 v2.0 重构
+
+- **学到的**（[react-doctor](https://github.com/millionco/react-doctor)）：
+  - 规则有 ID、有分类，可单独解释与开关（`rules list/explain/set/disable`），用户能对着一条规则讨论，而不是对着一大段报告。
+  - 误报优先：大量提交在消 FP（先证明归属再报、证据不足就 hedge），结论宁可降级也不误报。
+  - 确定性评分 + 多输出模式（默认 / `--score` / `--json` / `--verbose` / `--category`），人和机器各取所需。
+  - 基线对比（只报新引入的问题）、范围（full / files / changed / …）、配置与豁免（config + inline disable）。
+  - 评测驱动：规则质量用 corpus 与评测集衡量，不靠感觉。
+  - 它绑定 React 与 oxlint 引擎，是「代码规则」；env-doctor 把这套产品化方法搬到「环境诊断」，且仍然不写死主题。
+- **改动**（v1.2.0 → v2.0.0）：
+  - 新增 `references/rules.md`（188 行）：18 条通用规则 E001–E018，每条含默认级别、判定、误报防护（FP guard）、修复方向；附维度对照。
+  - `SKILL.md`（140 行 / 2697 tokens，description 544 字符）：铁律加「先证伪再下结论」「评分可复算」；新增范围（full / quick / project / 分类 / 规则 ID）、输出模式（报告 / 简报 / JSON / 解释）、评分与等级、配置与豁免；规则表 18 行；失败与边界补宿主注入、shell 函数、shim 等行。
+  - 评分：`100 − 20×FAIL − 6×WARN`（下限 0），A ≥ 90 / B 75–89 / C 60–74 / D 40–59 / F < 40；E001 触发记 0 分（F · 未安装）；豁免与待确认不扣分。
+  - 新增 `assets/report.schema.json`（`envdoctor.report.v1`）与 `scripts/score.py`：复算 score / grade / summary、校验 rule / category 与证据、`--baseline` 生成差异、`--self-test` 6 组用例。
+  - `report.md`（302 行）：体检报告加评分与规则列；新增简报、JSON、基线对比、规则解释模板；操作方案加「预期评分」；记录模板补评分变化。
+  - `planning.md`（177 行）：范围与规则、每条检查绑定规则 ID、计划自检补规则覆盖。
+  - `playbooks.md`（95 行）：每个意图标注常见命中规则；修复根因表加规则 ID 列。
+  - `safety.md`（119 行）：新增「状态文件与豁免」；安装来源补官方安装包档位；JSON 证据脱敏。
+  - `validate.py`：主题无关性检查扩到 rules.md；规则目录（rules.md 总览 / 详情、SKILL.md 表、score.py）三方交叉校验；schema JSON 校验；`score.py --self-test`；`evals/fixtures/` 校验；运行记录用例编号兼容规则 ID（E001）与用例编号（E1）。
+  - `evals/cases.md`：新增 F1–F6（评分 / JSON / 基线 / 解释 / 豁免 / 范围），用例 32 → 38；评分表加「规范」维度；触发清单加 4 条。
+  - 新增 `evals/fixtures/rust-report.json`（70 分 C）与 `rust-report-prev.json`（64 分 C）、`evals/runs/2026-12-27-v2-simulation.md`（场景 14–19）；`INDEX.md` 更新为 38 条（通过 23 / 方案层 10 / 未覆盖 5）。
+  - `README.md` 重写：能力、规则表、评分、配置、脚本、设计取舍、结构、评测。
+- **验证**：`python3 scripts/validate.py` → 40 passed, 0 failed；`python3 scripts/score.py --self-test` → 6/6；`score.py --baseline` 输出 64 → 70（+6，修复 E018）；SKILL.md 正文 140 行 / 2697 tokens；未改本机环境。

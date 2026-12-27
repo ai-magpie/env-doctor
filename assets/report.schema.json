@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/ai-magpie/env-doctor/assets/report.schema.json",
+  "title": "env-doctor report",
+  "description": "机器可读的环境体检报告（envdoctor.report.v1）。评分与统计由 scripts/score.py 复算校验。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "topic", "intent", "generatedAt", "scope", "baseline", "score", "grade", "summary", "findings"],
+  "properties": {
+    "schema": { "const": "envdoctor.report.v1" },
+    "topic": { "type": "string", "minLength": 1 },
+    "intent": { "enum": ["analyze", "install", "upgrade", "manage", "fix"] },
+    "generatedAt": { "type": "string", "minLength": 10 },
+    "scope": { "enum": ["full", "quick", "project", "category", "rules"] },
+    "baseline": {
+      "type": "object",
+      "required": ["os", "arch"],
+      "properties": {
+        "os": { "type": "string", "minLength": 1 },
+        "arch": { "type": "string", "minLength": 1 },
+        "shell": { "type": "string" },
+        "shellScenario": { "type": "string" },
+        "packageManagers": { "type": "array", "items": { "type": "string" } },
+        "cleanShell": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "grade": { "enum": ["A", "B", "C", "D", "F"] },
+    "summary": {
+      "type": "object",
+      "required": ["fail", "warn", "ok", "na", "suppressed", "unknown"],
+      "properties": {
+        "fail": { "type": "integer", "minimum": 0 },
+        "warn": { "type": "integer", "minimum": 0 },
+        "ok": { "type": "integer", "minimum": 0 },
+        "na": { "type": "integer", "minimum": 0 },
+        "suppressed": { "type": "integer", "minimum": 0 },
+        "unknown": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "category", "status", "title", "evidence"],
+        "properties": {
+          "rule": { "type": "string", "pattern": "^E[0-9]{3}$" },
+          "category": {
+            "enum": ["install", "manager", "path", "build", "config", "project", "system", "consistency"]
+          },
+          "status": { "enum": ["OK", "WARN", "FAIL", "不适用"] },
+          "title": { "type": "string", "minLength": 1 },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["cmd", "out"],
+              "properties": {
+                "cmd": { "type": "string", "minLength": 1 },
+                "out": { "type": "string" }
+              }
+            }
+          },
+          "why": { "type": "string" },
+          "fix": { "type": "string" },
+          "suppressed": { "type": "boolean" }
+        }
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "reason"],
+        "properties": {
+          "rule": { "type": "string", "pattern": "^E[0-9]{3}$" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "unknown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "reason"],
+        "properties": {
+          "rule": { "type": "string", "pattern": "^E[0-9]{3}$" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "next": { "type": "array", "items": { "type": "string" } }
+  }
+}

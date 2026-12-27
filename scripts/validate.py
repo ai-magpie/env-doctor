@@ -9,7 +9,10 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -176,16 +179,24 @@ def main() -> int:
             if f.is_file() and d == "references" and f.name not in body:
                 fail(f"references/{f.name} 未被 SKILL.md 引用（孤立文件）")
 
-    # ---- 主题无关性：SKILL.md 正文不得写死具体工具链 ----
-    lower_body = body.lower()
-    hits = []
-    for tok in TOPIC_TOKENS:
-        if re.search(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])", lower_body):
-            hits.append(tok)
-    if hits:
-        fail(f"SKILL.md 正文出现主题专属词（检查项应由模型现场规划）：{', '.join(hits)}")
-    else:
-        ok("SKILL.md 正文未写死具体工具链")
+    # ---- 主题无关性：SKILL.md 正文与规则目录不得写死具体工具链 ----
+    topic_targets = [("SKILL.md 正文", body)]
+    rules_path = root / "references" / "rules.md"
+    if rules_path.is_file():
+        topic_targets.append(("references/rules.md", rules_path.read_text(encoding="utf-8")))
+    topic_ok = True
+    for label, content in topic_targets:
+        lower = content.lower()
+        hits = [
+            tok
+            for tok in TOPIC_TOKENS
+            if re.search(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])", lower)
+        ]
+        if hits:
+            topic_ok = False
+            fail(f"{label} 出现主题专属词（检查项应由模型现场规划）：{', '.join(hits)}")
+    if topic_ok:
+        ok(f"SKILL.md 正文与 {len(topic_targets) - 1} 个 references 文件均未写死具体工具链")
 
     # ---- 占位符 ----
     for ph in PLACEHOLDERS:
@@ -195,10 +206,13 @@ def main() -> int:
     # ---- 必需文件 ----
     required = [
         "README.md",
+        "references/rules.md",
         "references/playbooks.md",
         "references/planning.md",
         "references/report.md",
         "references/safety.md",
+        "assets/report.schema.json",
+        "scripts/score.py",
         "evals/cases.md",
     ]
     for rel in required:
@@ -210,7 +224,7 @@ def main() -> int:
 
     # ---- Markdown 相对链接 ----
     md_files = [root / "README.md", root / "SKILL.md"]
-    for d in ("references", "evals"):
+    for d in ("references", "evals", "evals/runs"):
         if (root / d).is_dir():
             md_files.extend(sorted((root / d).glob("*.md")))
     link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -231,7 +245,7 @@ def main() -> int:
     ok(f"Markdown 相对链接检查 {checked_links} 条")
 
     # ---- references 行数预算 ----
-    for rel in ("references/playbooks.md", "references/planning.md", "references/report.md", "references/safety.md"):
+    for rel in ("references/rules.md", "references/playbooks.md", "references/planning.md", "references/report.md", "references/safety.md"):
         p = root / rel
         if p.is_file():
             n = len(p.read_text(encoding="utf-8").splitlines())
@@ -245,7 +259,7 @@ def main() -> int:
     cases_file = root / "evals" / "cases.md"
     case_ids = set()
     if cases_file.is_file():
-        case_ids = set(re.findall(r"^\|\s*([A-E]\d+)\b", cases_file.read_text(encoding="utf-8"), flags=re.M))
+        case_ids = set(re.findall(r"^\|\s*([A-F]\d+)\b", cases_file.read_text(encoding="utf-8"), flags=re.M))
     if not runs_dir.is_dir():
         fail("缺少 evals/runs/ 目录（模拟或实测运行记录）")
     else:
@@ -259,7 +273,7 @@ def main() -> int:
             for kw in ("评分", "问题"):
                 if kw not in rt:
                     fail(f"{rf.relative_to(root)} 缺少「{kw}」段落")
-            for cid in sorted(set(re.findall(r"(?<![A-Za-z0-9])([A-E]\d+)(?![A-Za-z0-9])", rt))):
+            for cid in sorted(set(re.findall(r"(?<![A-Za-z0-9])([A-DF]\d{1,2}|E\d)(?![A-Za-z0-9])", rt))):
                 if case_ids and cid not in case_ids:
                     fail(f"{rf.relative_to(root)} 引用了不存在的用例编号：{cid}")
         index_file = runs_dir / "INDEX.md"
@@ -272,6 +286,106 @@ def main() -> int:
                 fail(f"evals/runs/INDEX.md 未覆盖用例：{', '.join(missing)}")
             else:
                 ok(f"evals/runs/INDEX.md 覆盖全部 {len(case_ids)} 条用例")
+
+    # ---- 规则目录一致性：rules.md / SKILL.md / score.py / schema ----
+    score_py = root / "scripts" / "score.py"
+    rules_md = root / "references" / "rules.md"
+    score_mod = None
+    if score_py.is_file():
+        spec = importlib.util.spec_from_file_location("envdoctor_score", score_py)
+        if spec and spec.loader:
+            score_mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(score_mod)
+    if score_mod is None:
+        fail("无法加载 scripts/score.py")
+    else:
+        ok(f"score.py 加载成功，规则目录 {len(score_mod.RULES)} 条")
+
+    if rules_md.is_file():
+        rules_text = rules_md.read_text(encoding="utf-8")
+        overview: dict[str, tuple[str, str]] = {}
+        for m in re.finditer(r"^\|\s*(E\d{3})\s*\|\s*[^|]+\|\s*([a-z]+)\s*\|\s*(FAIL|WARN)\s*\|", rules_text, flags=re.M):
+            overview[m.group(1)] = (m.group(2), m.group(3))
+        details: dict[str, tuple[str, str]] = {}
+        current_cat = ""
+        current_id = ""
+        for line in rules_text.splitlines():
+            cm = re.match(r"^### \d+\.\s+([a-z]+)\s", line)
+            if cm:
+                current_cat = cm.group(1)
+                continue
+            dm = re.match(r"^####\s+(E\d{3})\s", line)
+            if dm:
+                current_id = dm.group(1)
+                continue
+            vm = re.match(r"^- 默认：(FAIL|WARN)", line)
+            if vm and current_id:
+                details[current_id] = (current_cat, vm.group(1))
+                current_id = ""
+        if overview != details:
+            fail(f"rules.md 总览表与详细条目不匹配：总览 {len(overview)} 条，详情 {len(details)} 条")
+        elif score_mod and overview != score_mod.RULES:
+            diff = sorted(set(overview) ^ set(score_mod.RULES)) or [
+                k for k in overview if overview[k] != score_mod.RULES.get(k)
+            ]
+            fail(f"rules.md 与 score.py 规则目录不一致：{', '.join(diff)}")
+        else:
+            ok(f"rules.md 总览、详情与 score.py 规则目录一致（{len(overview)} 条）")
+
+        skill_rules: dict[str, tuple[str, str]] = {}
+        for m in re.finditer(r"^\|\s*(E\d{3})\s*\|\s*[^|]+\|\s*([a-z]+)\s*\|\s*(FAIL|WARN)\s*\|", body, flags=re.M):
+            skill_rules[m.group(1)] = (m.group(2), m.group(3))
+        if score_mod and skill_rules != score_mod.RULES:
+            fail("SKILL.md 规则表与 score.py 规则目录不一致")
+        elif skill_rules:
+            ok(f"SKILL.md 规则表与规则目录一致（{len(skill_rules)} 条）")
+        else:
+            fail("SKILL.md 缺少规则目录表")
+
+    schema_file = root / "assets" / "report.schema.json"
+    if schema_file.is_file():
+        try:
+            schema = json.loads(schema_file.read_text(encoding="utf-8"))
+            props = schema.get("properties", {})
+            if props.get("schema", {}).get("const") != "envdoctor.report.v1":
+                fail("report.schema.json 的 schema.const 不是 envdoctor.report.v1")
+            else:
+                ok("report.schema.json 是合法 JSON 且 schema 标识正确")
+        except json.JSONDecodeError as exc:
+            fail(f"report.schema.json 不是合法 JSON：{exc}")
+
+    if score_mod is not None:
+        # 评分脚本自测
+        proc = subprocess.run(
+            [sys.executable, str(score_py), "--self-test"],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            fail(f"score.py --self-test 失败：{proc.stdout.strip()[:200]}")
+        else:
+            ok("score.py --self-test 全部通过")
+
+        # fixtures 校验：evals/fixtures/*.json 必须是合规报告
+        fixtures_dir = root / "evals" / "fixtures"
+        fixtures = sorted(fixtures_dir.glob("*.json")) if fixtures_dir.is_dir() else []
+        if not fixtures:
+            fail("evals/fixtures/ 下没有 JSON 报告样例")
+        else:
+            bad = 0
+            for fx in fixtures:
+                try:
+                    data = json.loads(fx.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    fail(f"{fx.relative_to(root)} 不是合法 JSON：{exc}")
+                    bad += 1
+                    continue
+                errs = score_mod.validate_report(data)
+                for e in errs:
+                    fail(f"{fx.relative_to(root)}：{e}")
+                    bad += 1
+            if bad == 0:
+                ok(f"evals/fixtures/ {len(fixtures)} 份 JSON 报告通过 score.py 校验")
 
     print("== env-doctor validate ==")
     for m in passes:
