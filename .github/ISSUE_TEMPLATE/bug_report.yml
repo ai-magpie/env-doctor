@@ -1,0 +1,33 @@
+name: 诊断结果不对
+description: skill 给出的结论、修法或报告有问题
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: said
+    attributes:
+      label: 你说了什么
+      description: 原话，例如「帮我看看 xx 环境」
+      placeholder: 帮我看看 xx 环境
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: 它回了什么
+      description: 贴报告内容；用户名、路径、内网地址等敏感信息先打码
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期待它怎么回
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: macOS 15 / zsh / Claude Code
+  - type: input
+    id: version
+    attributes:
+      label: skill 版本或 commit

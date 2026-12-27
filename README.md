@@ -89,15 +89,21 @@ evals/
   cases.md               评测用例和打分标准
 scripts/
   validate.py            仓库自检（给维护者用）
+AGENTS.md / CLAUDE.md    给编码 Agent 的仓库约定
+CONTRIBUTING.md          贡献指南
+SECURITY.md              安全问题怎么报
 ```
+
+仓库配置：`.editorconfig`（缩进与换行）、`.gitattributes`（LF 行尾）、`.gitignore`、`.markdownlint.json`、`.prettierrc.json`、`pyproject.toml`（ruff）、`Makefile`、`.github/`（CI、dependabot、issue 模板、PR 模板）、`.vscode/`（推荐扩展）。
 
 ## 自己改它
 
 ```sh
-python3 scripts/validate.py   # 检查 frontmatter、引用、链接、主题无关性
+make check   # 跑仓库自检：frontmatter、引用、链接、主题无关性
+make lint    # Python 语法与 ruff、Markdown（markdownlint）、JSON/YAML（prettier）
 ```
 
-改完跑一下；CI 在 push / PR 时也会跑。
+CI 在 push / PR 时跑同样的检查。贡献前看一眼 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## License
 

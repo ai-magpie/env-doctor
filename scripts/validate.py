@@ -212,6 +212,27 @@ def main() -> int:
     else:
         ok(f"examples/ 有 {len(examples)} 份样例")
 
+    # 仓库配置文件
+    repo_config = [
+        ".editorconfig",
+        ".gitattributes",
+        ".gitignore",
+        ".markdownlint.json",
+        ".prettierrc.json",
+        "pyproject.toml",
+        "Makefile",
+        "SECURITY.md",
+        "CONTRIBUTING.md",
+        "AGENTS.md",
+        ".github/workflows/validate.yml",
+        ".github/dependabot.yml",
+    ]
+    missing_config = [rel for rel in repo_config if not (root / rel).is_file()]
+    if missing_config:
+        fail(f"缺少仓库配置文件：{', '.join(missing_config)}")
+    else:
+        ok(f"仓库配置文件齐全（{len(repo_config)} 个）")
+
     # Markdown 相对链接
     md_files = [root / "README.md", root / "SKILL.md"]
     for d in ("references", "evals", "examples"):

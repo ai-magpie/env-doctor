@@ -1,0 +1,11 @@
+# Markdown is checked by markdownlint (see .markdownlint.json)
+*.md
+
+# Local-only working files
+ITERATIONS.md
+evals/runs/
+evals/fixtures/
+.envdoctor/
+node_modules/
+
+LICENSE

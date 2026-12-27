@@ -1,0 +1,6 @@
+# Local-only working files (ignored by git)
+ITERATIONS.md
+evals/runs/
+evals/fixtures/
+.envdoctor/
+node_modules/

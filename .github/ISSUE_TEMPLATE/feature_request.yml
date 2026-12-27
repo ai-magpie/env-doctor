@@ -1,0 +1,21 @@
+name: 场景建议
+description: 希望 env-doctor 能处理的场景，或检查项、报告写法的改进
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scene
+    attributes:
+      label: 什么场景
+      description: 用户会怎么说、当时机器上是什么情况
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: 现在会怎样
+      description: 现在的报告哪里不对、缺了什么
+  - type: textarea
+    id: idea
+    attributes:
+      label: 希望怎样
