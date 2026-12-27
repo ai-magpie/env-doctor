@@ -9,17 +9,14 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
-import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-REF_RE = re.compile(r"(?:references|scripts|evals|assets|examples)/[A-Za-z0-9._/-]+")
+REF_RE = re.compile(r"(?:references|scripts|evals|examples)/[A-Za-z0-9._/-]+")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
-# SKILL.md 正文里不允许出现具体主题的专属工具/命令，检查项必须由模型现场规划
+# SKILL.md 正文与 checks.md 里不允许出现具体主题的专属工具/命令，检查项必须由模型现场规划
 TOPIC_TOKENS = [
     "java", "javac", "jdk", "jre", "rust", "rustup", "cargo", "rustc",
     "node.js", "npm", "pnpm", "yarn", "python", "pip", "poetry", "mvn",
@@ -96,7 +93,6 @@ def main() -> int:
     else:
         ok("frontmatter 无未知字段")
 
-    # ---- name ----
     name = fm.get("name", "")
     if not name:
         fail("缺少 name")
@@ -110,7 +106,6 @@ def main() -> int:
         else:
             ok(f"name 合法且与目录名一致（{name}）")
 
-    # ---- description ----
     desc = fm.get("description", "")
     if not desc:
         fail("缺少 description")
@@ -124,14 +119,12 @@ def main() -> int:
         else:
             ok("description 包含使用时机")
 
-    # ---- compatibility（可选，若存在则 ≤500 字符）----
     compat = fm.get("compatibility", "")
     if compat and len(compat) > 500:
         fail(f"compatibility 超过 500 字符（{len(compat)}）")
     elif compat:
         ok(f"compatibility 长度合法（{len(compat)} 字符）")
 
-    # ---- metadata ----
     meta_version = ""
     for raw in text.splitlines():
         m = re.match(r"^\s+version:\s*[\"']?([^\"']+)[\"']?\s*$", raw)
@@ -143,7 +136,6 @@ def main() -> int:
     else:
         ok(f"metadata.version = {meta_version}")
 
-    # ---- body budget ----
     body_lines = len(body.splitlines())
     if body_lines > 500:
         fail(f"SKILL.md 正文超过 500 行（{body_lines}）")
@@ -155,7 +147,6 @@ def main() -> int:
     else:
         ok(f"SKILL.md 正文估算 {body_tokens} tokens（建议 < 5000）")
 
-    # ---- file references ----
     refs = sorted(set(REF_RE.findall(body)))
     for ref in refs:
         if ref.endswith("/"):
@@ -167,23 +158,20 @@ def main() -> int:
             fail(f"引用的文件为空：{ref}")
         else:
             ok(f"引用存在：{ref}")
-        depth = len(Path(ref).parts)
-        if depth > 2:
+        if len(Path(ref).parts) > 2:
             fail(f"引用层级过深（应不超过一层）：{ref}")
 
-    for d in ("references", "scripts", "evals"):
-        folder = root / d
-        if not folder.is_dir():
-            continue
-        for f in sorted(folder.iterdir()):
-            if f.is_file() and d == "references" and f.name not in body:
+    ref_dir = root / "references"
+    if ref_dir.is_dir():
+        for f in sorted(ref_dir.iterdir()):
+            if f.is_file() and f.name not in body:
                 fail(f"references/{f.name} 未被 SKILL.md 引用（孤立文件）")
 
-    # ---- 主题无关性：SKILL.md 正文与规则目录不得写死具体工具链 ----
+    # 主题无关性：SKILL.md 正文与 checks.md 不得写死具体工具链
     topic_targets = [("SKILL.md 正文", body)]
-    rules_path = root / "references" / "rules.md"
-    if rules_path.is_file():
-        topic_targets.append(("references/rules.md", rules_path.read_text(encoding="utf-8")))
+    checks_md = root / "references" / "checks.md"
+    if checks_md.is_file():
+        topic_targets.append(("references/checks.md", checks_md.read_text(encoding="utf-8")))
     topic_ok = True
     for label, content in topic_targets:
         lower = content.lower()
@@ -196,23 +184,18 @@ def main() -> int:
             topic_ok = False
             fail(f"{label} 出现主题专属词（检查项应由模型现场规划）：{', '.join(hits)}")
     if topic_ok:
-        ok(f"SKILL.md 正文与 {len(topic_targets) - 1} 个 references 文件均未写死具体工具链")
+        ok("SKILL.md 正文与 checks.md 均未写死具体工具链")
 
-    # ---- 占位符 ----
     for ph in PLACEHOLDERS:
         if ph.lower() in text.lower():
             fail(f"SKILL.md 含占位符：{ph}")
 
-    # ---- 必需文件 ----
     required = [
         "README.md",
-        "references/rules.md",
+        "references/checks.md",
         "references/playbooks.md",
-        "references/planning.md",
         "references/report.md",
         "references/safety.md",
-        "assets/report.schema.json",
-        "scripts/score.py",
         "evals/cases.md",
     ]
     for rel in required:
@@ -222,9 +205,16 @@ def main() -> int:
         else:
             ok(f"必需文件存在：{rel}")
 
-    # ---- Markdown 相对链接 ----
+    examples_dir = root / "examples"
+    examples = sorted(examples_dir.glob("*.md")) if examples_dir.is_dir() else []
+    if len(examples) < 2:
+        fail("examples/ 至少需要 2 份样例")
+    else:
+        ok(f"examples/ 有 {len(examples)} 份样例")
+
+    # Markdown 相对链接
     md_files = [root / "README.md", root / "SKILL.md"]
-    for d in ("references", "evals", "evals/runs"):
+    for d in ("references", "evals", "examples"):
         if (root / d).is_dir():
             md_files.extend(sorted((root / d).glob("*.md")))
     link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -244,8 +234,7 @@ def main() -> int:
                 fail(f"{md.relative_to(root)} 的链接指向不存在的路径：{target}")
     ok(f"Markdown 相对链接检查 {checked_links} 条")
 
-    # ---- references 行数预算 ----
-    for rel in ("references/rules.md", "references/playbooks.md", "references/planning.md", "references/report.md", "references/safety.md"):
+    for rel in ("references/checks.md", "references/playbooks.md", "references/report.md", "references/safety.md"):
         p = root / rel
         if p.is_file():
             n = len(p.read_text(encoding="utf-8").splitlines())
@@ -253,142 +242,6 @@ def main() -> int:
                 fail(f"{rel} 超过 400 行（{n}）")
             else:
                 ok(f"{rel} {n} 行")
-
-    # ---- evals/runs 运行记录（本地过程记录，不入库；存在时才校验）----
-    runs_dir = root / "evals" / "runs"
-    cases_file = root / "evals" / "cases.md"
-    case_ids = set()
-    if cases_file.is_file():
-        case_ids = set(re.findall(r"^\|\s*([A-F]\d+)\b", cases_file.read_text(encoding="utf-8"), flags=re.M))
-    if not runs_dir.is_dir():
-        ok("evals/runs/ 不存在（本地过程记录，不入库），跳过运行记录校验")
-    else:
-        run_files = sorted(p for p in runs_dir.glob("*.md") if p.is_file() and p.name != "INDEX.md")
-        if not run_files:
-            fail("evals/runs/ 下没有运行记录（除 INDEX.md 外的 *.md）")
-        else:
-            ok(f"evals/runs/ 有 {len(run_files)} 份运行记录")
-        for rf in run_files:
-            rt = rf.read_text(encoding="utf-8")
-            for kw in ("评分", "问题"):
-                if kw not in rt:
-                    fail(f"{rf.relative_to(root)} 缺少「{kw}」段落")
-            for cid in sorted(set(re.findall(r"(?<![A-Za-z0-9])([A-DF]\d{1,2}|E\d)(?![A-Za-z0-9])", rt))):
-                if case_ids and cid not in case_ids:
-                    fail(f"{rf.relative_to(root)} 引用了不存在的用例编号：{cid}")
-        index_file = runs_dir / "INDEX.md"
-        if not index_file.is_file():
-            fail("缺少 evals/runs/INDEX.md（覆盖矩阵）")
-        else:
-            idx = index_file.read_text(encoding="utf-8")
-            missing = sorted(c for c in case_ids if not re.search(rf"^\|\s*{c}\s*\|", idx, flags=re.M))
-            if missing:
-                fail(f"evals/runs/INDEX.md 未覆盖用例：{', '.join(missing)}")
-            else:
-                ok(f"evals/runs/INDEX.md 覆盖全部 {len(case_ids)} 条用例")
-
-    # ---- 规则目录一致性：rules.md / SKILL.md / score.py / schema ----
-    score_py = root / "scripts" / "score.py"
-    rules_md = root / "references" / "rules.md"
-    score_mod = None
-    if score_py.is_file():
-        spec = importlib.util.spec_from_file_location("envdoctor_score", score_py)
-        if spec and spec.loader:
-            score_mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(score_mod)
-    if score_mod is None:
-        fail("无法加载 scripts/score.py")
-    else:
-        ok(f"score.py 加载成功，规则目录 {len(score_mod.RULES)} 条")
-
-    if rules_md.is_file():
-        rules_text = rules_md.read_text(encoding="utf-8")
-        overview: dict[str, tuple[str, str]] = {}
-        for m in re.finditer(r"^\|\s*(E\d{3})\s*\|\s*[^|]+\|\s*([a-z]+)\s*\|\s*(FAIL|WARN)\s*\|", rules_text, flags=re.M):
-            overview[m.group(1)] = (m.group(2), m.group(3))
-        details: dict[str, tuple[str, str]] = {}
-        current_cat = ""
-        current_id = ""
-        for line in rules_text.splitlines():
-            cm = re.match(r"^### \d+\.\s+([a-z]+)\s", line)
-            if cm:
-                current_cat = cm.group(1)
-                continue
-            dm = re.match(r"^####\s+(E\d{3})\s", line)
-            if dm:
-                current_id = dm.group(1)
-                continue
-            vm = re.match(r"^- 默认：(FAIL|WARN)", line)
-            if vm and current_id:
-                details[current_id] = (current_cat, vm.group(1))
-                current_id = ""
-        if overview != details:
-            fail(f"rules.md 总览表与详细条目不匹配：总览 {len(overview)} 条，详情 {len(details)} 条")
-        elif score_mod and overview != score_mod.RULES:
-            diff = sorted(set(overview) ^ set(score_mod.RULES)) or [
-                k for k in overview if overview[k] != score_mod.RULES.get(k)
-            ]
-            fail(f"rules.md 与 score.py 规则目录不一致：{', '.join(diff)}")
-        else:
-            ok(f"rules.md 总览、详情与 score.py 规则目录一致（{len(overview)} 条）")
-
-        skill_rules: dict[str, tuple[str, str]] = {}
-        for m in re.finditer(r"^\|\s*(E\d{3})\s*\|\s*[^|]+\|\s*([a-z]+)\s*\|\s*(FAIL|WARN)\s*\|", body, flags=re.M):
-            skill_rules[m.group(1)] = (m.group(2), m.group(3))
-        if score_mod and skill_rules != score_mod.RULES:
-            fail("SKILL.md 规则表与 score.py 规则目录不一致")
-        elif skill_rules:
-            ok(f"SKILL.md 规则表与规则目录一致（{len(skill_rules)} 条）")
-        else:
-            fail("SKILL.md 缺少规则目录表")
-
-    schema_file = root / "assets" / "report.schema.json"
-    if schema_file.is_file():
-        try:
-            schema = json.loads(schema_file.read_text(encoding="utf-8"))
-            props = schema.get("properties", {})
-            if props.get("schema", {}).get("const") != "envdoctor.report.v1":
-                fail("report.schema.json 的 schema.const 不是 envdoctor.report.v1")
-            else:
-                ok("report.schema.json 是合法 JSON 且 schema 标识正确")
-        except json.JSONDecodeError as exc:
-            fail(f"report.schema.json 不是合法 JSON：{exc}")
-
-    if score_mod is not None:
-        # 评分脚本自测
-        proc = subprocess.run(
-            [sys.executable, str(score_py), "--self-test"],
-            capture_output=True,
-            text=True,
-        )
-        if proc.returncode != 0:
-            fail(f"score.py --self-test 失败：{proc.stdout.strip()[:200]}")
-        else:
-            ok("score.py --self-test 全部通过")
-
-        # fixtures 校验：evals/fixtures/*.json（本地样例，不入库；存在时才校验）
-        fixtures_dir = root / "evals" / "fixtures"
-        if not fixtures_dir.is_dir():
-            ok("evals/fixtures/ 不存在（本地样例，不入库），跳过 fixtures 校验")
-        else:
-            fixtures = sorted(fixtures_dir.glob("*.json"))
-            if not fixtures:
-                fail("evals/fixtures/ 下没有 JSON 报告样例")
-            else:
-                bad = 0
-                for fx in fixtures:
-                    try:
-                        data = json.loads(fx.read_text(encoding="utf-8"))
-                    except json.JSONDecodeError as exc:
-                        fail(f"{fx.relative_to(root)} 不是合法 JSON：{exc}")
-                        bad += 1
-                        continue
-                    errs = score_mod.validate_report(data)
-                    for e in errs:
-                        fail(f"{fx.relative_to(root)}：{e}")
-                        bad += 1
-                if bad == 0:
-                    ok(f"evals/fixtures/ {len(fixtures)} 份 JSON 报告通过 score.py 校验")
 
     print("== env-doctor validate ==")
     for m in passes:
