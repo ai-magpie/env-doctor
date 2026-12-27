@@ -254,14 +254,14 @@ def main() -> int:
             else:
                 ok(f"{rel} {n} 行")
 
-    # ---- evals/runs 运行记录 ----
+    # ---- evals/runs 运行记录（本地过程记录，不入库；存在时才校验）----
     runs_dir = root / "evals" / "runs"
     cases_file = root / "evals" / "cases.md"
     case_ids = set()
     if cases_file.is_file():
         case_ids = set(re.findall(r"^\|\s*([A-F]\d+)\b", cases_file.read_text(encoding="utf-8"), flags=re.M))
     if not runs_dir.is_dir():
-        fail("缺少 evals/runs/ 目录（模拟或实测运行记录）")
+        ok("evals/runs/ 不存在（本地过程记录，不入库），跳过运行记录校验")
     else:
         run_files = sorted(p for p in runs_dir.glob("*.md") if p.is_file() and p.name != "INDEX.md")
         if not run_files:
@@ -366,26 +366,29 @@ def main() -> int:
         else:
             ok("score.py --self-test 全部通过")
 
-        # fixtures 校验：evals/fixtures/*.json 必须是合规报告
+        # fixtures 校验：evals/fixtures/*.json（本地样例，不入库；存在时才校验）
         fixtures_dir = root / "evals" / "fixtures"
-        fixtures = sorted(fixtures_dir.glob("*.json")) if fixtures_dir.is_dir() else []
-        if not fixtures:
-            fail("evals/fixtures/ 下没有 JSON 报告样例")
+        if not fixtures_dir.is_dir():
+            ok("evals/fixtures/ 不存在（本地样例，不入库），跳过 fixtures 校验")
         else:
-            bad = 0
-            for fx in fixtures:
-                try:
-                    data = json.loads(fx.read_text(encoding="utf-8"))
-                except json.JSONDecodeError as exc:
-                    fail(f"{fx.relative_to(root)} 不是合法 JSON：{exc}")
-                    bad += 1
-                    continue
-                errs = score_mod.validate_report(data)
-                for e in errs:
-                    fail(f"{fx.relative_to(root)}：{e}")
-                    bad += 1
-            if bad == 0:
-                ok(f"evals/fixtures/ {len(fixtures)} 份 JSON 报告通过 score.py 校验")
+            fixtures = sorted(fixtures_dir.glob("*.json"))
+            if not fixtures:
+                fail("evals/fixtures/ 下没有 JSON 报告样例")
+            else:
+                bad = 0
+                for fx in fixtures:
+                    try:
+                        data = json.loads(fx.read_text(encoding="utf-8"))
+                    except json.JSONDecodeError as exc:
+                        fail(f"{fx.relative_to(root)} 不是合法 JSON：{exc}")
+                        bad += 1
+                        continue
+                    errs = score_mod.validate_report(data)
+                    for e in errs:
+                        fail(f"{fx.relative_to(root)}：{e}")
+                        bad += 1
+                if bad == 0:
+                    ok(f"evals/fixtures/ {len(fixtures)} 份 JSON 报告通过 score.py 校验")
 
     print("== env-doctor validate ==")
     for m in passes:

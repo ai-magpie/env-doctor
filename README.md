@@ -116,7 +116,7 @@ python3 scripts/score.py --self-test                      # 评分自测
 python3 scripts/validate.py                               # 仓库自检
 ```
 
-`validate.py` 检查：frontmatter 规范、name/description 约束、正文预算、引用完整性、Markdown 链接、SKILL.md 与规则目录主题无关性、规则目录（rules.md / SKILL.md / score.py / schema）交叉一致、`score.py --self-test`、`evals/fixtures/` JSON 报告校验、运行记录与 38 条用例覆盖矩阵。CI 在每次 push / PR 时运行（`.github/workflows/validate.yml`）。
+`validate.py` 检查：frontmatter 规范、name/description 约束、正文预算、引用完整性、Markdown 链接、SKILL.md 与规则目录主题无关性、规则目录（rules.md / SKILL.md / score.py / schema）交叉一致、`score.py --self-test`。本地若有 `evals/runs/` 或 `evals/fixtures/`（过程记录与样例，不入库），会顺带校验其完整性。CI 在每次 push / PR 时运行（`.github/workflows/validate.yml`）。
 
 ## 设计取舍
 
@@ -143,21 +143,18 @@ python3 scripts/validate.py                               # 仓库自检
 │   ├── score.py              # 评分复算、报告校验、基线对比
 │   └── validate.py           # 仓库与规则一致性自检
 ├── evals/
-│   ├── cases.md              # 38 条评测用例与评分表
-│   ├── fixtures/             # JSON 报告样例（含基线）
-│   └── runs/
-│       ├── INDEX.md          # 运行记录索引与覆盖矩阵
-│       └── 2026-12-*.md      # 三轮只读模拟记录
+│   └── cases.md              # 38 条评测用例与评分表
 ├── .github/workflows/
 │   └── validate.yml          # CI：push / PR 时跑校验
-├── ITERATIONS.md             # 迭代与实测修复记录
 ├── .gitignore
 └── LICENSE
 ```
 
+> 本地开发过程文件（`ITERATIONS.md`、`evals/runs/`、`evals/fixtures/`）已在 `.gitignore` 中排除，不随仓库分发。
+
 ## 评测
 
-见 [evals/cases.md](evals/cases.md)。只读模拟与覆盖矩阵见 [evals/runs/INDEX.md](evals/runs/INDEX.md)：38 条用例中 23 条已模拟通过、10 条走到方案层、5 条需容器或断网环境补跑。
+见 [evals/cases.md](evals/cases.md)：38 条用例覆盖分析、安装与修复、触发与边界、升级、管理、评分与结构化输出六类，附评分表与记录模板。
 
 ## License
 
